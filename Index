@@ -1,0 +1,393 @@
+```html
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Фотоархив</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+        }
+        
+        body {
+            background-color: #f5f5f5;
+            color: #333;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            text-align: center;
+            padding: 20px 0;
+            background-color: #4a6fa5;
+            color: white;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        
+        h1 {
+            margin-bottom: 10px;
+        }
+        
+        .upload-section {
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        .upload-btn {
+            display: inline-block;
+            padding: 10px 20px;
+            background-color: #4a6fa5;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background-color 0.3s;
+        }
+        
+        .upload-btn:hover {
+            background-color: #3a5a80;
+        }
+        
+        #fileInput {
+            display: none;
+        }
+        
+        .filters {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            background-color: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .filter-group label {
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #4a6fa5;
+        }
+        
+        .filter-group input, .filter-group select {
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            width: 200px;
+        }
+        
+        .gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 20px;
+        }
+        
+        .photo-card {
+            background-color: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            transition: transform 0.3s;
+        }
+        
+        .photo-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .photo-card img {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            display: block;
+        }
+        
+        .photo-info {
+            padding: 15px;
+        }
+        
+        .photo-info h3 {
+            margin-bottom: 5px;
+            font-size: 16px;
+        }
+        
+        .photo-info p {
+            margin-bottom: 5px;
+            font-size: 14px;
+            color: #666;
+        }
+        
+        .no-photos {
+            text-align: center;
+            grid-column: 1 / -1;
+            padding: 40px;
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        @media (max-width: 768px) {
+            .filters {
+                flex-direction: column;
+            }
+            
+            .filter-group {
+                margin-bottom: 10px;
+            }
+            
+            .filter-group input, .filter-group select {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Фотоархив</h1>
+            <p>Загружайте, сортируйте и просматривайте ваши фотографии по дате и геолокации</p>
+        </header>
+        
+        <section class="upload-section">
+            <h2>Загрузить фотографии</h2>
+            <p>Выберите фотографии для добавления в архив</p>
+            <button class="upload-btn" onclick="document.getElementById('fileInput').click()">Выбрать фотографии</button>
+            <input type="file" id="fileInput" multiple accept="image/*">
+        </section>
+        
+        <section class="filters">
+            <div class="filter-group">
+                <label for="dateSort">Сортировать по дате</label>
+                <select id="dateSort">
+                    <option value="newest">Сначала новые</option>
+                    <option value="oldest">Сначала старые</option>
+                </select>
+            </div>
+            
+            <div class="filter-group">
+                <label for="locationFilter">Фильтр по местоположению</label>
+                <input type="text" id="locationFilter" placeholder="Введите город или страну...">
+            </div>
+            
+            <div class="filter-group">
+                <label for="dateFilter">Фильтр по дате</label>
+                <input type="date" id="dateFilter">
+            </div>
+        </section>
+        
+        <section class="gallery" id="photoGallery">
+            <div class="no-photos">
+                <h2>Фотографии не найдены</h2>
+                <p>Загрузите первые фотографии, чтобы начать работу с архивом</p>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        // Массив для хранения информации о фотографиях
+        let photos = [];
+        
+        // Обработчик выбора файлов
+        document.getElementById('fileInput').addEventListener('change', function(e) {
+            const files = e.target.files;
+            
+            if (files.length === 0) return;
+            
+            Array.from(files).forEach(file => {
+                if (!file.type.match('image.*')) return;
+                
+                const reader = new FileReader();
+                
+                reader.onload = function(e) {
+                    // Создаем объект с данными о фото
+                    const photo = {
+                        id: Date.now() + Math.random(),
+                        src: e.target.result,
+                        name: file.name,
+                        file: file,
+                        date: new Date(),
+                        location: null
+                    };
+                    
+                    // Пытаемся извлечь EXIF данные
+                    getExifData(file, photo);
+                    
+                    // Добавляем фото в массив
+                    photos.push(photo);
+                    
+                    // Обновляем галерею
+                    renderGallery();
+                };
+                
+                reader.readAsDataURL(file);
+            });
+            
+            // Очищаем input для возможности загрузки тех же файлов
+            e.target.value = '';
+        });
+        
+        // Функция для извлечения EXIF данных
+        function getExifData(file, photo) {
+            // В реальном приложении здесь использовалась бы библиотека для чтения EXIF данных
+            // Например, exif-js или аналогичная
+            
+            // Имитация получения данных EXIF
+            // В реальном приложении нужно использовать специальную библиотеку
+            setTimeout(() => {
+                // Случайные координаты для демонстрации
+                const hasExif = Math.random() > 0.3; // 70% шанс, что есть EXIF данные
+                
+                if (hasExif) {
+                    // Генерируем случайные, но реалистичные координаты
+                    const lat = (Math.random() * 180 - 90).toFixed(6);
+                    const lng = (Math.random() * 360 - 180).toFixed(6);
+                    
+                    // Определяем примерное местоположение по координатам
+                    photo.location = {
+                        lat: parseFloat(lat),
+                        lng: parseFloat(lng),
+                        city: getRandomCity(),
+                        country: getRandomCountry()
+                    };
+                    
+                    // Случайная дата в пределах последних 5 лет
+                    const date = new Date();
+                    date.setFullYear(date.getFullYear() - Math.floor(Math.random() * 5));
+                    date.setMonth(Math.floor(Math.random() * 12));
+                    date.setDate(Math.floor(Math.random() * 28) + 1);
+                    photo.date = date;
+                }
+            }, 100);
+        }
+        
+        // Вспомогательные функции для генерации случайных данных
+        function getRandomCity() {
+            const cities = ['Москва', 'Санкт-Петербург', 'Новосибирск', 'Екатеринбург', 'Казань', 
+                           'Нижний Новгород', 'Челябинск', 'Самара', 'Омск', 'Ростов-на-Дону',
+                           'Берлин', 'Париж', 'Лондон', 'Рим', 'Мадрид'];
+            return cities[Math.floor(Math.random() * cities.length)];
+        }
+        
+        function getRandomCountry() {
+            const countries = ['Россия', 'Германия', 'Франция', 'Великобритания', 'Италия', 
+                              'Испания', 'США', 'Канада', 'Япония', 'Китай'];
+            return countries[Math.floor(Math.random() * countries.length)];
+        }
+        
+        // Функция для форматирования даты
+        function formatDate(date) {
+            return date.toLocaleDateString('ru-RU', {
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            });
+        }
+        
+        // Функция для отображения галереи
+        function renderGallery() {
+            const gallery = document.getElementById('photoGallery');
+            const dateSort = document.getElementById('dateSort').value;
+            const locationFilter = document.getElementById('locationFilter').value.toLowerCase();
+            const dateFilter = document.getElementById('dateFilter').value;
+            
+            // Фильтрация и сортировка фотографий
+            let filteredPhotos = photos.filter(photo => {
+                const locationMatch = !locationFilter || 
+                    (photo.location && (
+                        (photo.location.city && photo.location.city.toLowerCase().includes(locationFilter)) ||
+                        (photo.location.country && photo.location.country.toLowerCase().includes(locationFilter))
+                    ));
+                
+                const dateMatch = !dateFilter || 
+                    !photo.date || 
+                    photo.date.toISOString().split('T')[0] === dateFilter;
+                
+                return locationMatch && dateMatch;
+            });
+            
+            // Сортировка
+            filteredPhotos.sort((a, b) => {
+                if (dateSort === 'newest') {
+                    return new Date(b.date) - new Date(a.date);
+                } else {
+                    return new Date(a.date) - new Date(b.date);
+                }
+            });
+            
+            // Очистка галереи
+            gallery.innerHTML = '';
+            
+            if (filteredPhotos.length === 0) {
+                const noPhotos = document.createElement('div');
+                noPhotos.className = 'no-photos';
+                noPhotos.innerHTML = `
+                    <h2>${photos.length === 0 ? 'Фотографии не загружены' : 'Фотографии не найдены'}</h2>
+                    <p>${photos.length === 0 ? 'Загрузите первые фотографии, чтобы начать работу с архивом' : 
+                        'По вашему запросу фотографии не найдены. Попробуйте изменить фильтры.'}</p>
+                `;
+                gallery.appendChild(noPhotos);
+                return;
+            }
+            
+            // Добавление фотографий в галерею
+            filteredPhotos.forEach(photo => {
+                const photoCard = document.createElement('div');
+                photoCard.className = 'photo-card';
+                
+                const locationText = photo.location ? 
+                    `${photo.location.city || ''} ${photo.location.country || ''}`.trim() : 
+                    'Местоположение неизвестно';
+                
+                photoCard.innerHTML = `
+                    <img src="${photo.src}" alt="${photo.name}">
+                    <div class="photo-info">
+                        <h3>${photo.name}</h3>
+                        <p><strong>Дата:</strong> ${formatDate(photo.date)}</p>
+                        <p><strong>Местоположение:</strong> ${locationText}</p>
+                    </div>
+                `;
+                
+                gallery.appendChild(photoCard);
+            });
+        }
+        
+        // Обработчики событий для фильтров
+        document.getElementById('dateSort').addEventListener('change', renderGallery);
+        document.getElementById('locationFilter').addEventListener('input', renderGallery);
+        document.getElementById('dateFilter').addEventListener('input', renderGallery);
+        
+        // Инициализация - попробуем загрузить сохраненные фото из localStorage
+        document.addEventListener('DOMContentLoaded', function() {
+            // В реальном приложении здесь могла бы быть загрузка данных из localStorage
+            // или с сервера
+            
+            // Пример: проверка localStorage
+            /* const savedPhotos = localStorage.getItem('photoArchive');
+            if (savedPhotos) {
+                photos = JSON.parse(savedPhotos);
+                renderGallery();
+            } */
+        });
+    </script>
+</body>
+</html>
+```
